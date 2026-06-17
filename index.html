@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-Time Dark Clock</title>
+    
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Load Google Fonts: JetBrains Mono for a sleek, technical look -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@100;300;400;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background-color: #050505; /* Deep, near-absolute black */
+            color: #ffffff;
+            /* Use tabular numerals so digits are the same width and don't cause layout shifting */
+            font-variant-numeric: tabular-nums;
+        }
+
+        .glow-text {
+            /* Subtle white glow for the primary text */
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.15), 
+                         0 0 40px rgba(255, 255, 255, 0.05);
+        }
+
+        .colon-blink {
+            animation: blink 1s step-start infinite;
+        }
+
+        @keyframes blink {
+            50% { opacity: 0; }
+        }
+
+        /* Responsive text sizing for the main clock */
+        .clock-text {
+            font-size: 18vw;
+            line-height: 1;
+        }
+        
+        @media (min-width: 768px) {
+            .clock-text {
+                font-size: 12vw;
+            }
+        }
+
+        /* Hide scrollbars completely */
+        ::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col items-center justify-center relative selection:bg-zinc-800 selection:text-white transition-colors duration-500">
+
+    <!-- Fullscreen Toggle Button -->
+    <button id="fullscreenBtn" class="absolute top-6 right-6 text-zinc-500 hover:text-white transition-colors duration-300 p-2 focus:outline-none" aria-label="Toggle Fullscreen">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+        </svg>
+    </button>
+
+    <!-- Main Clock Container -->
+    <div class="flex flex-col items-center z-10 w-full px-4 text-center">
+        
+        <!-- Date Display -->
+        <div id="dateDisplay" class="text-zinc-400 text-lg md:text-2xl tracking-widest uppercase font-light mb-2 md:mb-4">
+            Loading Date...
+        </div>
+
+        <!-- Time Display -->
+        <div class="flex items-baseline justify-center w-full">
+            <div id="hoursMinutes" class="clock-text font-light glow-text tracking-tighter">
+                00<span class="colon-blink text-zinc-600 mx-[-2vw]">:</span>00
+            </div>
+            <div class="flex flex-col items-start ml-2 md:ml-6 pb-2 md:pb-6">
+                <span id="seconds" class="text-3xl md:text-6xl font-light text-zinc-300">00</span>
+                <span id="ampm" class="text-xl md:text-3xl font-bold tracking-widest text-zinc-500 mt-1 md:mt-2">AM</span>
+            </div>
+        </div>
+
+        <!-- Decorative Divider Line -->
+        <div class="w-24 md:w-48 h-[1px] bg-gradient-to-r from-transparent via-zinc-600 to-transparent mt-8 md:mt-12 opacity-50"></div>
+    </div>
+
+    <!-- Background Ambient Glow -->
+    <div class="absolute inset-0 pointer-events-none flex items-center justify-center opacity-20">
+        <div class="w-[50vw] h-[50vw] bg-zinc-600 rounded-full blur-[120px]"></div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const hoursMinutesEl = document.getElementById('hoursMinutes');
+        const secondsEl = document.getElementById('seconds');
+        const ampmEl = document.getElementById('ampm');
+        const dateDisplayEl = document.getElementById('dateDisplay');
+        const fullscreenBtn = document.getElementById('fullscreenBtn');
+
+        /**
+         * Formats a number to always have at least two digits
+         * @param {number} num 
+         * @returns {string}
+         */
+        const padZero = (num) => num.toString().padStart(2, '0');
+
+        /**
+         * Updates all clock elements with the current time
+         */
+        function updateClock() {
+            const now = new Date();
+
+            // Extract Time Components
+            let hours = now.getHours();
+            const minutes = now.getMinutes();
+            const seconds = now.getSeconds();
+            
+            // Determine AM/PM and convert to 12-hour format
+            const ampm = hours >= 12 ? 'PM' : 'AM';
+            hours = hours % 12;
+            hours = hours ? hours : 12; // '0' becomes '12'
+
+            // Format Strings
+            const hoursMinutesStr = `${padZero(hours)}<span class="colon-blink text-zinc-600 md:mx-[-1vw]">:</span>${padZero(minutes)}`;
+            const secondsStr = padZero(seconds);
+
+            // Update Time Elements
+            hoursMinutesEl.innerHTML = hoursMinutesStr;
+            secondsEl.textContent = secondsStr;
+            ampmEl.textContent = ampm;
+
+            // Format and Update Date Component
+            const dateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            const dateStr = now.toLocaleDateString('en-US', dateOptions);
+            dateDisplayEl.textContent = dateStr;
+        }
+
+        // Initialize immediately to avoid flash of unstyled/empty text
+        updateClock();
+
+        // Set interval to update every second (1000ms)
+        setInterval(updateClock, 1000);
+
+        // Fullscreen Toggle Logic
+        fullscreenBtn.addEventListener('click', () => {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch((err) => {
+                    console.log(`Error attempting to enable fullscreen: ${err.message}`);
+                });
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+            }
+        });
+
+        // Update Fullscreen Icon based on state
+        document.addEventListener('fullscreenchange', () => {
+            if (document.fullscreenElement) {
+                // Change to exit-fullscreen icon
+                fullscreenBtn.innerHTML = `
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 14h6m0 0v6m0-6l-7 7m17-11h-6m0 0V4m0 6l7-7M4 10h6m0 0V4m0 6l-7-7m17 11h-6m0 0v6m0-6l7 7" />
+                    </svg>`;
+            } else {
+                // Change back to enter-fullscreen icon
+                fullscreenBtn.innerHTML = `
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                    </svg>`;
+            }
+        });
+    </script>
+</body>
+</html>
